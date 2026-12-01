@@ -1,0 +1,181 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[polish]{babel}
+\usepackage{mathptmx}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,graphicx,booktabs,tabularx,float,caption,microtype}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\tabcolsep}{5pt}
+\setlength{\intextsep}{6pt}
+\renewcommand{\arraystretch}{1.13}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\hypersetup{
+  pdftitle={SIGK -- Projekt 3: Renderowanie neuronowe z oświetleniem Phonga},
+  pdfauthor={Aleksandra Buczma, Aleksandra Samsel},
+  pdfsubject={Zespół Olé}
+}
+\newcommand{\wynik}[2]{\(#1\pm#2\)}
+\newcommand{\najlepszy}[2]{\(\mathbf{#1}\pm#2\)}
+
+\begin{document}
+\begin{center}
+  {\LARGE\bfseries SIGK -- Projekt 3}\par
+  \vspace{4pt}
+  {\large Renderowanie neuronowe z oświetleniem Phonga}\par
+  \vspace{4pt}
+  \textbf{Zespół Olé}\quad Aleksandra Buczma, Aleksandra Samsel
+\end{center}
+
+\begingroup\small
+\setlength{\intextsep}{4pt}
+\setlength{\parskip}{3pt}
+\newcommand{\methodsection}[1]{\par\addvspace{11pt}\noindent{\Large\bfseries #1\par}\nobreak\vspace{5pt}}
+
+\methodsection{Architektura sieci neuronowej}
+Celem projektu jest odtworzenie renderu Phonga na podstawie parametrów sceny.
+Generator w PyTorch otrzymuje położenie kuli i światła, kolor rozproszony RGB
+oraz współczynnik połyskliwości. Przekształca wektor wejściowy w mapę cech
+\(512\times4\times4\), a pięć bloków konwolucyjnych zwiększa jej rozdzielczość
+do \(128\times128\). Do cech w każdym bloku dołączane są współrzędne pikseli
+(CoordConv). Warstwy FiLM modulują cechy na podstawie parametrów sceny.
+Generator bazowy ma \(10{,}28\) mln parametrów i przewiduje RGB oraz maskę kuli. Podczas generowania maskę progowano
+na poziomie \(0{,}5\), aby wyzerować tło. W wariantach GAN dyskryminator
+PatchGAN ocenia fragmenty obrazu z uwzględnieniem parametrów sceny.
+
+\methodsection{Dane}
+Dostarczony renderer OpenGL wygenerował 3000 obrazów referencyjnych o wymiarach
+\(128\times128\). Scena zawiera kulę o promieniu 1, jedno punktowe źródło
+światła i nieruchomą kamerę. Składowe położenia kuli i światła losowano
+z zakresu \([-20,20]\), kanały koloru rozproszonego z \([0,255]\),
+a połyskliwość z \([3,20]\). Odrzucano sceny niespełniające testu widoczności
+kuli lub z odległością światła od środka kuli mniejszą niż 2.
+Zachowano wspólny podział na 2160 obrazów treningowych, 240 walidacyjnych i 600 testowych.
+
+\methodsection{Funkcja straty i uczenie}
+Strata generatora łączy ważony błąd \(L_1\) obrazu, binarną entropię krzyżową
+maski oraz składnik adwersarialny LSGAN. Błąd obrazu ma wagę 21 wewnątrz maski
+poszerzonej o 2 piksele i wagę 1 na pozostałym tle.
+\[
+\mathcal{L}_G=100\,\mathcal{L}_{1,\text{ważona}}
+              +2\,\mathcal{L}_{\mathrm{BCE}}
+              +\lambda_{\mathrm{adv}}\,\mathcal{L}_{\mathrm{LSGAN}},
+\qquad
+\lambda_{\mathrm{adv}}=1\text{ dla GAN i }0\text{ dla No GAN.}
+\]
+Każdy z czterech wariantów trenowano w Colab na GPU NVIDIA L4 przez 300 epok w partiach po 32 obrazy.
+Użyto ziarna 42, optymalizatora Adam ze współczynnikiem \(2\cdot10^{-4}\) i mieszanej
+precyzję. Do oceny użyto wykładniczo uśrednianych wag generatora (EMA \(0{,}999\)).
+Najlepsze wagi wybierano według najmniejszego błędu \(L_1\) w obrębie maski
+na zbiorze walidacyjnym.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{images/learning_curves.pdf}
+\caption{Przebieg uczenia. Osie pionowe są logarytmiczne. Walidację wykonywano co 5 epok.
+Wszystkie warianty osiągnęły najmniejszy błąd walidacyjny w epoce 300.
+Model z mapami względnymi uzyskał \(0{,}0161\), a Relative GAN \(0{,}0271\).}
+\end{figure}
+
+\methodsection{Protokół oceny}
+Każdy z 600 pełnych obrazów testowych porównano z renderem Phonga
+dla tej samej sceny. LDR-FLIP ocenia widoczność różnic, LPIPS porównuje
+cechy obrazów (AlexNet), a SSIM mierzy podobieństwo strukturalne.
+Symetryczną odległość Hausdorffa obliczono na mapach Canny'ego (progi 20 i 60).
+Dla pary z jedną pustą mapą przyjmowano wartość \(181{,}02\) px
+równą przekątnej obrazu.
+
+\endgroup
+\clearpage
+
+\section*{Warianty eksperymentalne}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Wariant & Dane wejściowe i sposób uczenia \\
+\midrule
+Relative GAN & Rzut środka kuli i jej przybliżony promień na ekranie, kierunek i odległość światła względem kuli, kolor oraz połyskliwość. \\
+Raw GAN & Znormalizowane pozycje kuli i światła w układzie świata, kolor oraz połyskliwość. \\
+No GAN & Wejście i generator jak w Relative GAN. Uczenie obejmuje ważoną stratę obrazu i stratę maski. \\
+Pixel-relative maps & Rozszerzenie Relative GAN o dwie mapy przesunięcia pikseli względem środka kuli, wyrażone w jednostkach jej promienia na ekranie. \\
+\bottomrule
+\end{tabularx}
+
+\section*{Wyniki}
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.06}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Wariant & FLIP \(\downarrow\) & LPIPS \(\downarrow\) & SSIM \(\uparrow\) & Hausdorff [px] \(\downarrow\) & Kary \\
+\midrule
+Relative GAN & \wynik{0{,}0014}{0{,}0015} & \wynik{0{,}0025}{0{,}0037} & \wynik{0{,}9990}{0{,}0018} & \wynik{2{,}18}{2{,}48} & 0 \\
+Raw GAN & \wynik{0{,}0018}{0{,}0028} & \wynik{0{,}0037}{0{,}0075} & \wynik{0{,}9983}{0{,}0047} & \wynik{2{,}23}{2{,}28} & 0 \\
+No GAN & \wynik{0{,}0014}{0{,}0013} & \wynik{0{,}0031}{0{,}0054} & \wynik{0{,}9990}{0{,}0017} & \wynik{1{,}89}{1{,}97} & 0 \\
+Pixel-relative maps & \najlepszy{0{,}0009}{0{,}0012} & \najlepszy{0{,}0011}{0{,}0031} & \najlepszy{0{,}9995}{0{,}0015} & \najlepszy{1{,}73}{2{,}07} & 0 \\
+\midrule
+Czarny obraz & \wynik{0{,}0070}{0{,}0041} & \wynik{0{,}1982}{0{,}0680} & \wynik{0{,}9843}{0{,}0096} & \wynik{181{,}02}{0{,}00} & 600 \\
+Średni obraz treningowy & \wynik{0{,}0182}{0{,}0039} & \wynik{0{,}1996}{0{,}0679} & \wynik{0{,}9314}{0{,}0078} & \wynik{181{,}02}{0{,}00} & 600 \\
+\bottomrule
+\end{tabular}
+\caption{Średnia \(\pm\) odchylenie standardowe. Kary zliczono osobno dla każdej metody.}
+\end{table}
+
+\subsection*{Porównanie wariantów}
+\textbf{Kodowanie względne.} Relative GAN uzyskał korzystniejsze średnie
+od Raw GAN we wszystkich metrykach. LPIPS spadł z \(0{,}0037\) do \(0{,}0025\),
+a odległość Hausdorffa zmniejszyła się o \(0{,}05\) px.
+
+\textbf{Udział dyskryminatora.} W No GAN odległość Hausdorffa spadła
+z \(2{,}18\) do \(1{,}89\) px względem Relative GAN, a LPIPS wzrósł
+z \(0{,}0025\) do \(0{,}0031\). FLIP i SSIM były równe po zaokrągleniu.
+
+\textbf{Mapy względne pikseli.} Ten wariant uzyskał najlepszą średnią
+w każdej metryce. Względem Relative GAN obniżył LPIPS z \(0{,}0025\)
+do \(0{,}0011\) (o około 56\%) i Hausdorffa z \(2{,}18\) do \(1{,}73\) px.
+
+\subsection*{Interpretacja metryk}
+Czarny obraz osiągnął SSIM \(0{,}9843\), ponieważ wspólne tło zajmuje
+większość kadru. LPIPS wyraźniej odróżniał oba proste punkty odniesienia
+od sieci. Odległość Hausdorffa wykrywa rozbieżności na krawędziach kuli
+i refleksu, a jej wartość zależy od progów Canny'ego i pojedynczych
+odstających krawędzi. Żaden z modeli nie otrzymał kary za pustą mapę.
+
+\begingroup
+\setlength{\intextsep}{3pt}
+\begin{figure}[H]
+\centering
+\setlength{\tabcolsep}{9pt}
+\begin{tabular}{@{}ccc@{}}
+  \includegraphics[width=96bp]{images/pixel_rel_maps_2759.png} &
+  \includegraphics[width=96bp]{images/pixel_rel_maps_0638.png} &
+  \includegraphics[width=96bp]{images/pixel_rel_maps_1963.png} \\
+  \footnotesize\#2759 & \footnotesize\#0638 & \footnotesize\#1963
+\end{tabular}
+\caption{Trzy pełne kadry modelu Pixel-relative maps w rozdzielczości \(128\times128\) px.}
+\end{figure}
+\endgroup
+
+\clearpage
+\section*{Zbliżenia}
+\begin{figure}[H]
+\centering
+\includegraphics[height=16.5cm]{images/comparison_closeups.png}
+\caption{Zbliżenia sześciu scen testowych, po jednej z każdej grupy
+pozornego promienia kuli (ziarno 42). Pierwsza kolumna pokazuje render
+Phonga w OpenGL. W wierszu użyto wspólnego wycinka wyznaczonego z maski referencyjnej.}
+\end{figure}
+
+W scenach \#0638 i \#2759 refleks w No GAN jest ciemniejszy, a mapy względne
+dobrze zachowują jego położenie i skupienie. W scenie \#1963 wszystkie
+warianty odtwarzają barwę dużej kuli. Różnice widać lokalnie przy krawędzi
+i wokół jasnego refleksu. Zbliżenia uwidaczniają też te różnice dla małych
+kul, jak w scenie \#1304, w której obiekt zajmuje tylko \(7\times8\) px.
+
+\subsection*{Wnioski}
+Wprowadzenie informacji o położeniu pikseli względem kuli przyniosło
+największą poprawę w badanym porównaniu. Wyniki dotyczą jednej kuli,
+stałej kamery i jednego przebiegu uczenia na wariant.
+
+\end{document}
