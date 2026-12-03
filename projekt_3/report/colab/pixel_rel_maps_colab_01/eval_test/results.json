@@ -1,0 +1,107 @@
+{
+  "split": "test",
+  "n_images": 600,
+  "checkpoint": "/content/sigk-project3/runs/pixel_rel_maps_colab_01/best.pt",
+  "model_config": {
+    "data_dir": "/content/sigk-project3/source-0038a9fd6790/projekt_3/data/phong",
+    "runs_dir": "/content/sigk-project3/runs",
+    "run_name": "pixel_rel_maps_colab_01",
+    "encoding": "relative",
+    "pixel_rel_maps": true,
+    "no_gan": false,
+    "alpha": 20.0,
+    "lambda_adv": 1.0,
+    "lambda_l1": 100.0,
+    "lambda_mask": 2.0,
+    "epochs": 300,
+    "batch_size": 32,
+    "lr": 0.0002,
+    "ema": 0.999,
+    "base_ch": 512,
+    "amp": true,
+    "seed": 42,
+    "device": "cuda",
+    "val_every": 5,
+    "sample_every": 10,
+    "num_workers": 2,
+    "resume": false,
+    "max_iters": null,
+    "smoke": false,
+    "cond_dim": 11
+  },
+  "canny": [
+    20,
+    60
+  ],
+  "results": {
+    "pixel_rel_maps": {
+      "flip": {
+        "mean": 0.0008797436874738196,
+        "std": 0.0011777966885755196,
+        "median": 0.0006271492457017303
+      },
+      "lpips": {
+        "mean": 0.001100547289794728,
+        "std": 0.003085805976661401,
+        "median": 0.00040648494905326515
+      },
+      "ssim": {
+        "mean": 0.99946241563197,
+        "std": 0.001479687253820687,
+        "median": 0.9997670886854646
+      },
+      "hausdorff": {
+        "mean": 1.7336892991387962,
+        "std": 2.071470028921079,
+        "median": 1.0
+      },
+      "hausdorff_penalty_count": 0
+    },
+    "black_image": {
+      "flip": {
+        "mean": 0.00697642204836787,
+        "std": 0.004069437218830843,
+        "median": 0.006209150888025761
+      },
+      "lpips": {
+        "mean": 0.19821122273802758,
+        "std": 0.06795073830744613,
+        "median": 0.19501090049743652
+      },
+      "ssim": {
+        "mean": 0.9843197085843942,
+        "std": 0.00962523164886288,
+        "median": 0.9870632769858324
+      },
+      "hausdorff": {
+        "mean": 181.01933598375624,
+        "std": 5.684341886080802e-14,
+        "median": 181.01933598375618
+      },
+      "hausdorff_penalty_count": 600
+    },
+    "mean_train_image": {
+      "flip": {
+        "mean": 0.018205336537212135,
+        "std": 0.0038974352440743795,
+        "median": 0.017472808249294758
+      },
+      "lpips": {
+        "mean": 0.199598925554504,
+        "std": 0.06793056615113015,
+        "median": 0.19607944786548615
+      },
+      "ssim": {
+        "mean": 0.9314169504964999,
+        "std": 0.00780029333541739,
+        "median": 0.9334813802242383
+      },
+      "hausdorff": {
+        "mean": 181.01933598375624,
+        "std": 5.684341886080802e-14,
+        "median": 181.01933598375618
+      },
+      "hausdorff_penalty_count": 600
+    }
+  }
+}
