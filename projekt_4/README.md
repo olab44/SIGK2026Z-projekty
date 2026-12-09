@@ -5,21 +5,8 @@
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python prepare_data.py          # pobranie → podział → decymacja → normalizacja → kontrole → statystyki → testy
+python prepare_data.py          
 ```
-
-Wszystko uruchamiamy z katalogu `projekt_4/`. Pojedynczy krok: `python -m data.<nazwa>`.
-
-| Plik | Zawartość |
-|---|---|
-| `data/raw_inventory.txt` | inspekcja pobranego zbioru |
-| `data/split.json` | train 40 (= train_core 30 + val 10), test 10 |
-| `data/stats.csv` | liczby wierzchołków/ścian i rozmiary (E0) |
-| `data/quality.csv` | flagi jakości, po wierszu na oryginał i wersję zdecymowaną |
-| `data/bbox_check.csv` | różnice bbox: zdecymowana minus znormalizowany oryginał |
-| `reports/figures/` | `faces_hist.png`, `face_ratio.png` |
-
-Siatki (`data/raw`, `data/decimated`, `data/original_norm`) nie są w repo.
 
 ## Obserwacje o danych
 
@@ -39,15 +26,6 @@ Siatki (`data/raw`, `data/decimated`, `data/original_norm`) nie są w repo.
   (wpływa na kątowe RMSE). Po decymacji spójną orientację ma 29/50.
 - **Budżet wyjścia sieci:** `F_dec` od 17 (train) i 52 (test) do 6282; mediana train ≈ 320, test ≈ 590.
 
-## Decyzje (punkty 2–4 do potwierdzenia z prowadzącym)
-
-1. **Liczba plików:** 50, zgodnie z poleceniem.
-2. **Oryginał do metryk:** bez czyszczenia z `decimate_mesh`, tylko normalizacja. `trimesh.load` przy
-   wczytaniu i tak scala zduplikowane wierzchołki (liczba ścian bez zmian).
-3. **Stopień kompresji:** zapisujemy wszystkie warianty. `ratio_file_dec` porównuje pliki zapisane tym samym
-   eksporterem (mediana w teście 6,8); `ratio_file_dec_vs_raw` odnosi się do pobranego pliku (7,6);
-   `raw_orig`/`raw_dec` to rozmiar niezależny od formatu.
-4. **Format siatek:** `.off`.
 
 ## Dla części modelowej i metryk
 
@@ -57,3 +35,40 @@ Siatki (`data/raw`, `data/decimated`, `data/original_norm`) nie są w repo.
 - Powtarzalność: `common.seed.set_seed()`; w ewaluacji `sample_surface(..., seed=EVAL_SEED)`.
   `compute_normal_error` z polecenia nie przyjmuje ziarna, więc jego wynik będzie się lekko wahał.
 - `compute_normal_error` używa `trimesh.proximity.closest_point`, które wymaga pakietu `rtree` (jeszcze nie ma go w `requirements.txt`).
+
+## Etap modelowy
+
+Zgodnie z poleceniem (SIGK Projekt 4): sieć zmniejszająca siatkę 3D, ocena względem
+**znormalizowanego oryginału** metrykami: stopień kompresji (plik oryginału / plik wyjściowy),
+Chamfer i kątowe RMSE (kod prowadzącego, bez zmian poza `import numpy`).
+Wejściem sieci jest siatka po `decimate_mesh`; w tabeli porównujemy siatkę po `decimate_mesh` (QEM-10%)
+z siatkami z sieci.
+
+```
+common/geometry.py  common/metrics.py  common/codec.py   # ikosfera, próbkowanie, metryki, strumień bitów
+models/{encoders,decoder,model_a,model_b}.py              # A: enkoder->z->dekoder; B: GNN rafinujący
+losses.py  train.py  eval.py  viz.py  run_experiments.sh  configs/ (a_base, b_base, e6_pointnet, a_overfit)
+```
+
+```bash
+STEPS=20000 SEEDS="0 1 2" ./run_experiments.sh a_base b_base         # faza strojenia (train_core -> val)
+PHASE=final STEPS=20000 ./run_experiments.sh a_base b_base           # faza finalna (train -> test, bez wyboru po teście)
+.venv/bin/python eval.py --split test --methods orig qem10 qem_match320 a:runs_final/a_base b:runs_final/b_base
+.venv/bin/python viz.py compare; .venv/bin/python viz.py errors; .venv/bin/python viz.py curves runs/a_base/0
+```
+
+### Ważne obserwacje (modele i metryki)
+
+- **Kątowe RMSE z polecenia ma wysoką dolną granicę.** Oryginały ModelNet mają nakładające się ściany
+  o przeciwnej orientacji, więc `closest_point` w ok. połowie próbek zwraca inną ścianę niż ta,
+  z której próbkowano. Efekt: **oryginał vs oryginał daje 14–126°** (średnia po teście ≈ 81°), nie 0°.
+  Dlatego `eval.py` dodaje wiersz `orig(floor)` oraz pomocniczą kolumnę `RMSE |cos|`
+  (arccos|n·n'|, nieoficjalna, zero dla oryginału). Oficjalna kolumna jest zachowana.
+- Z tego samego powodu strata normalnych używa `1 - |cos|` (`signed_normals: false`); wersja ze znakiem
+  to osobna ablacja (opcja `signed_normals: true`).
+- Asymetria `compute_normal_error` potwierdzona: (orig, dec) ≠ (dec, orig) (wypisywane przez `eval.py`).
+- DGCNN (k=20, 2048 pkt) kosztuje ~2,5 s/krok na MPS przy batchu 8; w sesji uruchomiono wersję
+  zmniejszoną (1024 pkt, k=10). Pełny budżet z planu (20 000 kroków × 3 seedy) wymaga GPU.
+- Model A ma stałą topologię (ikosfera L=2: 320 ścian), a niektóre siatki testowe po decymacji mają mniej
+  (`toilet_0393`: 52, `monitor_0557`: 116), więc dla nich A nie ma „mniej ścian" niż QEM-10%.
+  Raportujemy to wprost (`level: 1` daje 80 ścian).

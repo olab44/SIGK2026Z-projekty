@@ -1,0 +1,4 @@
+# Model B: lokalna rafinacja siatki zdecymowanej (ratio 0.10)
+hidden: 128
+layers: 6
+alpha: 0.5

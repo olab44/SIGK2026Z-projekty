@@ -1,0 +1,5 @@
+# Model A: DGCNN + dekoder z splotem grafowym, d=64, 8 bit, ikosfera L=2
+encoder: dgcnn
+d: 64
+bits: 8
+level: 2
