@@ -130,13 +130,13 @@ def sanity(split):
 def write_tables(df, split):
     OUT.mkdir(exist_ok=True)
     df.to_csv(OUT / "per_mesh.csv", index=False)
-    cols = ["ratio_file", "chamfer", "rmse_angle_deg", "rmse_angle_abs_deg"]
+    cols = ["ratio_file", "chamfer", "chamfer_sq", "rmse_angle_deg", "rmse_angle_abs_deg"]
     g = df.groupby(["method", "mesh"])[cols].mean().reset_index()  # średnia po seedach
-    lines = ["| Siatka | Metoda | St. kompresji | Chamfer | Kątowe RMSE [°] | RMSE \\|cos\\| [°] (pomocn.) |", "|---|---|---|---|---|---|"]
+    lines = ["| Siatka | Metoda | St. kompresji | Chamfer | Chamfer² | Kątowe RMSE [°] | RMSE \\|cos\\| [°] (pomocn.) |", "|---|---|---|---|---|---|---|"]
     for r in g.itertuples():
-        lines.append(f"| {r.mesh} | {r.method} | {r.ratio_file:.2f} | {r.chamfer:.4f} | {r.rmse_angle_deg:.2f} | {r.rmse_angle_abs_deg:.2f} |")
+        lines.append(f"| {r.mesh} | {r.method} | {r.ratio_file:.2f} | {r.chamfer:.4f} | {r.chamfer_sq:.5f} | {r.rmse_angle_deg:.2f} | {r.rmse_angle_abs_deg:.2f} |")
     for m, gm in g.groupby("method"):
-        lines.append(f"| **średnia** | {m} | {gm.ratio_file.mean():.2f} | {gm.chamfer.mean():.4f} | {gm.rmse_angle_deg.mean():.2f} | {gm.rmse_angle_abs_deg.mean():.2f} |")
+        lines.append(f"| **średnia** | {m} | {gm.ratio_file.mean():.2f} | {gm.chamfer.mean():.4f} | {gm.chamfer_sq.mean():.5f} | {gm.rmse_angle_deg.mean():.2f} | {gm.rmse_angle_abs_deg.mean():.2f} |")
     (OUT / "table_main.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines[-8:]))
 

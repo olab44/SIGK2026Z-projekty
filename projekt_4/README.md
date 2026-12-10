@@ -8,12 +8,14 @@ cel i metryki: oryginał znormalizowany do [-1,1]³. Przygotowanie: `python prep
 
 ## Architektura
 
-- **Model A** – autoenkoder: 2048 punktów z siatki zdecymowanej → enkoder (DGCNN lub PointNet) → kod `z`
-  (tanh, kwantyzowany do 8 bitów) → dekoder deformujący ikosferę (MLP + bloki splotu grafowego).
-  Wyjście ma stałą topologię (ikosfera L=2, 320 ścian).
-- **Model B** – GNN na grafie siatki zdecymowanej, przesuwa wierzchołki (start = identyczność, przesunięcie
-  ograniczone do ułamka długości krawędzi). Topologia bez zmian.
-- Strata: Chamfer² + `1−|cos|` normalnych + regularyzacja długości krawędzi i laplasjanu (względem oryginału).
+**NPM (Neural Progressive Meshes, `npm/`, plan w `plan_npm.md`)** – główna metoda. Zapisujemy grubą siatkę `M⁰`
+(`decimate_mesh`, `ratio=0.025`) plus rzadkie, skwantyzowane cechy (8 liczb na ścianę). Dekoder dzieli każdy trójkąt na 4
+i sieć (splot po siatce w stylu SubdivNet) przesuwa nowe wierzchołki ku oryginałowi; koder (tylko po stronie nadawcy,
+widzi oryginał) wylicza cechy. Strata: `L_corr + L_jac + 0.1·L_sparsity` (+ opcjonalnie Chamfer/normalne).
+Stopień kompresji = plik oryginału / (plik `M⁰` + strumień cech). Wyjście ma 4× więcej ścian niż `M⁰`.
+
+Wcześniejsze podejścia (`models/`, `train.py`): Model A (autoenkoder → deformowana ikosfera) i Model B (GNN
+rafinujący siatkę QEM). Oba nie pobiły QEM-10% na walidacji; zostają jako wyniki negatywne.
 
 ## Uruchomienie
 
@@ -34,6 +36,9 @@ uvx --with six kaggle kernels push -p jobs/2026-12-10_01_a-loss
 uvx --with six kaggle kernels status olabuczma/sigk4-a-loss
 ```
 
+NPM: `python -m npm.train --config configs/npm_base.yaml --out runs/npm_base/0`, ewaluacja
+`python -m npm.eval --split val --runs npm_base=runs/npm_base`. Kaggle: `jobs/2026-12-10_03_npm`.
+
 ## Eksperymenty
 
 | Config | Co |
@@ -42,6 +47,8 @@ uvx --with six kaggle kernels status olabuczma/sigk4-a-loss
 | `e6_pointnet` | Model A, PointNet (porównanie enkoderów) |
 | `b_base` | Model B |
 | `a_cd` | Model A, sama strata Chamfer (punkt wyjścia; `a_base` ma pełną stratę) |
+| `npm_base` | NPM, strata z pracy (corr + jakobian + rzadkość) |
+| `npm_aux` | NPM + dodatkowe straty Chamfer i normalnych |
 | `a_overfit` | test diagnostyczny: overfit jednej siatki (`--only 0`) |
 
 Tabela wynikowa (`results/table_main.md`): siatka | stopień kompresji | Chamfer | kątowe RMSE, dla QEM-10% i modeli,

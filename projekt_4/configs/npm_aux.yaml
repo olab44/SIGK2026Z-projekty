@@ -1,0 +1,6 @@
+# NPM + dodatki pod metryki oceny: Chamfer i normalne względem oryginału (ablacja)
+r0: 0.025
+mults: [0.8, 1.0, 1.2]
+aux_cd: 0.1
+aux_n: 0.05
+steps: 10000

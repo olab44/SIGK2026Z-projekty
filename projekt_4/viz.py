@@ -21,6 +21,8 @@ from scipy.spatial import cKDTree
 from common.io import load_mesh
 from common.paths import FIGURES, ORIGINAL_NORM, ROOT, mesh_path
 from data.split import load_split
+import os
+SPLIT = os.environ.get("SPLIT", "test")
 
 RES = ROOT / "results"
 
@@ -44,7 +46,7 @@ def error_colors(mesh, orig, vmax):
 
 def compare(methods=None):
     methods = methods or sorted(p.name for p in (RES / "meshes").iterdir() if p.is_dir())
-    names = load_split()["test"]
+    names = load_split()[SPLIT]
     fig = plt.figure(figsize=(2.2 * (1 + len(methods)), 2.2 * len(names)))
     for r, rel in enumerate(names):
         orig = load_mesh(mesh_path(ORIGINAL_NORM, rel))
@@ -66,7 +68,7 @@ def compare(methods=None):
 
 def error_maps(methods=None):
     methods = methods or sorted(p.name for p in (RES / "meshes").iterdir() if p.is_dir())
-    names = load_split()["test"]
+    names = load_split()[SPLIT]
     fig = plt.figure(figsize=(2.2 * len(methods), 2.2 * len(names)))
     for r, rel in enumerate(names):
         orig = load_mesh(mesh_path(ORIGINAL_NORM, rel))
