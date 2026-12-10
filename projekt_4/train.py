@@ -31,7 +31,7 @@ DEFAULTS = dict(
     w=dict(cd=1.0, n=0.1, edge=0.01, lap=0.1, disp=0.01),
     n_points=2048, n_gt=4096, n_samples=2048, signed_normals=False,  # 12/50 oryginałów ma niespójną orientację -> |cos| (plan, sekcja 1 pkt 3)
    
-    augment=True, flip_axes=[0, 1], scale_range=[0.9, 1.1], reflect=True,
+    cd_l1=False, augment=True, flip_axes=[0, 1], scale_range=[0.9, 1.1], reflect=True,
 )
 
 
@@ -108,7 +108,7 @@ def train_loss(model_kind, net, batch, cfg, device):
         verts, _ = net(batch["points"].to(device))
         faces, ei = net.decoder.faces, net.decoder.edge_index
         for b in range(B):
-            l, c = mesh_loss(verts[b], faces, ei, gp[b], gn[b], w, cfg["n_samples"], cfg["signed_normals"])
+            l, c = mesh_loss(verts[b], faces, ei, gp[b], gn[b], w, cfg["n_samples"], cfg["signed_normals"], cd_l1=cfg["cd_l1"])
             tot = tot + l / B
             for k, v in c.items():
                 comps[k] = comps.get(k, 0) + v / B
@@ -123,7 +123,7 @@ def train_loss(model_kind, net, batch, cfg, device):
             fmask = (faces[:, 0] >= lo) & (faces[:, 0] < lo + len(idx))
             emask = (ei[0] >= lo) & (ei[0] < lo + len(idx))
             l, c = mesh_loss(v_all[idx], faces[fmask] - lo, ei[:, emask] - lo, gp[b], gn[b], w,
-                             cfg["n_samples"], cfg["signed_normals"], delta=delta[idx])
+                             cfg["n_samples"], cfg["signed_normals"], delta=delta[idx], cd_l1=cfg["cd_l1"])
             tot = tot + l / B
             for k, v in c.items():
                 comps[k] = comps.get(k, 0) + v / B

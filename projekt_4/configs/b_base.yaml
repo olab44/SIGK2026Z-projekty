@@ -1,4 +1,6 @@
-# Model B: lokalna rafinacja siatki zdecymowanej (ratio 0.10)
+# Model B: rafinacja siatki zdecymowanej. Bez L_edge/L_lap: wygładzanie ściąga grube siatki QEM i pogarsza Chamfer
 hidden: 128
 layers: 6
 alpha: 0.5
+cd_l1: true
+w: {cd: 1.0, n: 0.1, edge: 0.0, lap: 0.0, disp: 0.01}
