@@ -9,7 +9,7 @@ from data.dataset import MeshDataset
 def main() -> None:
     set_seed()
     for split, size in (("train", 40), ("train_core", 30), ("val", 10), ("test", 10)):
-        dataset = MeshDataset(split)
+        dataset = MeshDataset(split, fixed=False)  # val/test domyślnie mają stałe próbkowanie
         assert len(dataset) == size
         for i in range(len(dataset)):
             a, b = dataset[i]["points"], dataset[i]["points"]
@@ -17,6 +17,10 @@ def main() -> None:
             assert not torch.equal(a, b), "próbkowanie nie jest losowe"
             assert a[:, :3].abs().max() <= 1.0 + 1e-5, dataset.names[i]
             assert torch.isfinite(a).all()
+
+    val = MeshDataset("val")
+    assert torch.equal(val[0]["points"], val[0]["points"]), "val powinno być deterministyczne"
+    assert torch.equal(val[0]["gt_points"], val[0]["gt_points"])
 
     noise = 0.005
     augmented = MeshDataset("train", augment=True, noise_std=noise)
