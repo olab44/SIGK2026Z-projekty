@@ -26,6 +26,14 @@ python eval.py --split test --methods orig qem10 a:runs_final/a_base b:runs_fina
 python viz.py compare   # także: errors, curves <run>, bars, rd
 ```
 
+## Kaggle (GPU)
+
+```bash
+git push   # kernel klonuje gałąź z GitHuba
+uvx --with six kaggle kernels push -p jobs/2026-12-10_01_a-loss
+uvx --with six kaggle kernels status olabuczma/sigk4-a-loss
+```
+
 ## Eksperymenty
 
 | Config | Co |
@@ -33,6 +41,7 @@ python viz.py compare   # także: errors, curves <run>, bars, rd
 | `a_base` | Model A, DGCNN |
 | `e6_pointnet` | Model A, PointNet (porównanie enkoderów) |
 | `b_base` | Model B |
+| `a_cd` | Model A, sama strata Chamfer (punkt wyjścia; `a_base` ma pełną stratę) |
 | `a_overfit` | test diagnostyczny: overfit jednej siatki (`--only 0`) |
 
 Tabela wynikowa (`results/table_main.md`): siatka | stopień kompresji | Chamfer | kątowe RMSE, dla QEM-10% i modeli,
