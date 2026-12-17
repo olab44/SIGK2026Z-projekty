@@ -1,0 +1,6 @@
+# Punkt wyjścia: Model A (jak a_base), ale tylko strata Chamfer² (bez normalnych i regularyzacji)
+encoder: dgcnn
+d: 64
+bits: 8
+level: 2
+w: {n: 0.0, edge: 0.0, lap: 0.0}

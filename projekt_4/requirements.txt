@@ -1,0 +1,18 @@
+# Python 3.14, CPU
+numpy==2.5.4
+scipy==1.18.1
+torch==2.15.0
+trimesh==5.2.2
+fast-simplification==0.2.0
+rtree==1.4.1
+networkx==3.7
+pandas==3.1.1
+matplotlib==3.11.2
+pillow==13.0.0
+pyyaml==6.0.3
+huggingface-hub==2.6.0
+tqdm==4.70.1
+
+# Treningi w Jupyterze
+ipykernel==7.4.0
+jupyterlab==4.6.6

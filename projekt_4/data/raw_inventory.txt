@@ -1,0 +1,15 @@
+Pliki ogółem: 51 (w tym siatki: 50)
+Rozszerzenia siatek: {'.off': 50}
+Pozostałe pliki: ['README.md']
+Liczba klas: 10
+
+bathtub (5): bathtub_0108.off, bathtub_0114.off, bathtub_0124.off, bathtub_0147.off, bathtub_0154.off
+bed (5): bed_0529.off, bed_0533.off, bed_0544.off, bed_0547.off, bed_0610.off
+chair (5): chair_0901.off, chair_0959.off, chair_0965.off, chair_0976.off, chair_0984.off
+desk (5): desk_0204.off, desk_0205.off, desk_0212.off, desk_0228.off, desk_0255.off
+dresser (5): dresser_0204.off, dresser_0230.off, dresser_0265.off, dresser_0272.off, dresser_0278.off
+monitor (5): monitor_0491.off, monitor_0535.off, monitor_0549.off, monitor_0555.off, monitor_0557.off
+night_stand (5): night_stand_0229.off, night_stand_0236.off, night_stand_0254.off, night_stand_0258.off, night_stand_0276.off
+sofa (5): sofa_0681.off, sofa_0701.off, sofa_0735.off, sofa_0770.off, sofa_0778.off
+table (5): table_0412.off, table_0420.off, table_0428.off, table_0436.off, table_0490.off
+toilet (5): toilet_0356.off, toilet_0357.off, toilet_0358.off, toilet_0388.off, toilet_0393.off

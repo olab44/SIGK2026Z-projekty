@@ -1,0 +1,7 @@
+# Diagnostyka Modelu A: prosty enkoder, bez augmentacji i kwantyzacji w treningu, niższy lr
+encoder: pointnet
+lr: 0.0003
+augment: false
+p_quant: 0.0
+cd_l1: true
+w: {n: 0.0, edge: 0.0, lap: 0.0}

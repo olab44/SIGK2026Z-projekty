@@ -1,0 +1,9 @@
+# NPM (plan_npm.md): L=1, gruba siatka ratio 0.025, cechy 8/ścianę, strata L_corr + L_jac + 0.1 L_sp
+r0: 0.025
+mults: [0.8, 1.0, 1.2]
+c: 64
+k: 8
+bits: 8
+alpha: 1.0
+beta: 0.1
+steps: 10000

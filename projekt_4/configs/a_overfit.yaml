@@ -1,0 +1,8 @@
+# M4: overfit jednej siatki (test poprawności potoku)
+encoder: pointnet
+graph_blocks: 3
+steps: 2000
+batch: 1
+augment: false
+p_quant: 0.0
+w: {cd: 1.0, n: 0.1, edge: 0.0, lap: 0.0}

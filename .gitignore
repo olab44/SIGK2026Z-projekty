@@ -20,3 +20,10 @@ results/figures/
 /projekt_3/runs/
 /projekt_3/output/
 !/projekt_3/data/
+
+!/projekt_4/data/
+/projekt_4/data/raw/
+/projekt_4/data/decimated/
+/projekt_4/data/original_norm/
+/projekt_4/results/meshes/
+/projekt_4/data/npm/
